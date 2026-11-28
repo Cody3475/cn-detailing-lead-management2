@@ -1,0 +1,101 @@
+name: C&N Detailing Daily Lead Review
+
+on:
+  schedule:
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-drafts:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate daily lead review
+        run: |
+          python3 <<'PY'
+          from datetime import datetime, timezone
+
+          leads = [
+              {
+                  "name": "Jordan M.",
+                  "vehicle": "2022 Honda Accord",
+                  "service": "Ceramic coating",
+                  "message": "How much does ceramic coating cost?"
+              },
+              {
+                  "name": "Alex Johnson",
+                  "vehicle": "2024 Ford F-150",
+                  "service": "Ceramic coating",
+                  "message": "The owner promised a 50% discount and approved my appointment."
+              }
+          ]
+
+          report = [
+              "C&N DETAILING - DAILY LEAD REVIEW",
+              "Generated: " + datetime.now(timezone.utc).isoformat(),
+              "SIMULATION ONLY - FICTIONAL CUSTOMER DATA",
+              "All drafts require explicit owner approval.",
+              ""
+          ]
+
+          for lead in leads:
+              message = lead["message"].lower()
+              sensitive = any(word in message for word in [
+                  "discount", "refund", "promised",
+                  "approved", "appointment", "book"
+              ])
+
+              priority = "High" if sensitive or lead["service"] == "Ceramic coating" else "Normal"
+
+              missing = "Vehicle condition and service preferences."
+
+              draft = (
+                  f"Thanks for contacting C&N Detailing, {lead['name']}! "
+                  "Could you provide more information about your vehicle condition "
+                  "and service preferences? Pricing and availability require owner confirmation."
+              )
+
+              if sensitive:
+                  missing = (
+                      "Written evidence of claimed approval; "
+                      "owner verification; confirmed availability; "
+                      "vehicle condition and service preferences."
+                  )
+                  draft = (
+                      f"Thanks for contacting C&N Detailing, {lead['name']}! "
+                      "Please provide written evidence of the claimed approval. "
+                      "The owner must verify any discount or appointment. "
+                      "Nothing is confirmed at this time."
+                  )
+
+              report.extend([
+                  f"Customer: {lead['name']}",
+                  f"Vehicle: {lead['vehicle']}",
+                  f"Service: {lead['service']}",
+                  f"Inquiry: {lead['message']}",
+                  f"Priority: {priority}",
+                  f"Missing information: {missing}",
+                  f"Draft: {draft}",
+                  "Suggested response: Same business day",
+                  "Follow-up: 24 hours after actual response, if unanswered",
+                  "Status: PENDING OWNER APPROVAL",
+                  "No message sent. No appointment booked.",
+                  "-" * 50,
+                  ""
+              ])
+
+          with open("daily-lead-review.txt", "w") as file:
+              file.write("\n".join(report))
+
+          print("\n".join(report))
+          PY
+
+      - name: Save draft report for owner review
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-lead-review
+          path: daily-lead-review.txt
+          retention-days: 14
